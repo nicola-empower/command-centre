@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Empower Command Centre (Demo)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --font-sans: 'Inter', sans-serif;
+            --bg-primary: #111827; /* gray-900 */
+            --bg-secondary: #1F2937; /* gray-800 */
+            --bg-glass: rgba(31, 41, 55, 0.6); /* gray-800 with opacity */
+            --text-primary: #F9FAFB; /* gray-50 */
+            --text-secondary: #D1D5DB; /* gray-300 */
+            --border-color: #374151; /* gray-700 */
+            --accent-primary: #3B82F6; /* blue-500 */
+            --accent-secondary: #10B981; /* green-500 */
+            --accent-alert: #EF4444; /* red-500 */
+            --accent-ai: #A855F7; /* purple-500 */
+        }
+
+        /* Theme: Wedding Planner (Thistle & Rose) */
+        body.theme-wedding {
+            --bg-primary: #2d0f3a;
+            --bg-secondary: #4a1d5a;
+            --bg-glass: rgba(74, 29, 90, 0.6);
+            --text-primary: #fdf7ff;
+            --text-secondary: #f3e8f7;
+            --border-color: #6d3b7d;
+            --accent-primary: #e879f9; /* fuchsia-400 */
+            --accent-secondary: #f472b6; /* pink-400 */
+            --accent-alert: #fbbf24; /* amber-400 */
+            --accent-ai: #a5b4fc; /* indigo-300 */
+        }
+
+        /* Theme: Local Cafe (The Corner Drip) */
+        body.theme-cafe {
+            --bg-primary: #2d1a0b;
+            --bg-secondary: #452813;
+            --bg-glass: rgba(69, 40, 19, 0.6);
+            --text-primary: #fdfbf7;
+            --text-secondary: #f3f0e8;
+            --border-color: #72482c;
+            --accent-primary: #f59e0b; /* amber-500 */
+            --accent-secondary: #84cc16; /* lime-500 */
+            --accent-alert: #f43f5e; /* rose-500 */
+            --accent-ai: #38bdf8; /* sky-400 */
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease;
+        }
+
+        .sidebar {
+            background-color: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .glass-card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+            transition: all 0.2s ease;
+        }
+
+        .nav-link:hover {
+            color: var(--text-primary);
+            background-color: var(--bg-glass);
+        }
+
+        .nav-link.active {
+            color: var(--text-primary);
+            background-color: var(--accent-primary);
+        }
+
+        .btn-primary {
+            background-color: var(--accent-primary);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        .btn-ai {
+            background-color: var(--accent-ai);
+            color: var(--text-primary);
+        }
+
+        .text-accent { color: var(--accent-primary); }
+        .text-accent-secondary { color: var(--accent-secondary); }
+        .text-accent-alert { color: var(--accent-alert); }
+        .text-accent-ai { color: var(--accent-ai); }
+        
+        .border-accent { border-color: var(--accent-primary); }
+
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 200px;
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            text-align: center;
+            border-radius: 6px;
+            padding: 8px;
+            position: absolute;
+            z-index: 10;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -100px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.875rem;
+            line-height: 1.25rem;
+            font-weight: 500;
+        }
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+        
+        .phantom-card {
+            background: rgba(31, 41, 55, 0.2); /* gray-800 with low opacity */
+            backdrop-filter: blur(2px);
+            border: 2px dashed var(--border-color);
+            opacity: 0.6;
+            transition: all 0.3s ease;
+        }
+        .phantom-card:hover {
+            opacity: 1;
+            background: rgba(31, 41, 55, 0.4);
+        }
+
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+        }
+
+        /* Fix for chart.js resize issue */
+        .chart-container {
+            position: relative;
+            height: 150px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden theme-landscaper">
+
+    <!-- Sidebar -->
+    <aside class="sidebar w-64 flex-shrink-0 flex flex-col p-4 space-y-4">
+        <div class="flex items-center gap-2 px-3">
+            <svg class="w-10 h-10 text-accent" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>
+            <h1 class="text-2xl font-bold">Empower<span class="text-accent">CC</span></h1>
+        </div>
+
+        <nav class="flex-1 space-y-2">
+            <a href="#" class="nav-link active flex items-center gap-3 px-3 py-2 rounded-lg" data-page="dashboard">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                <span class="font-medium">Dashboard</span>
+            </a>
+            <a href="#" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg" data-page="health">
+                <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+                <span class="font-medium">Site Health</span>
+            </a>
+            <a href="#" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg" data-page="traffic">
+                <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                <span class="font-medium">Traffic (Analytics)</span>
+            </a>
+            <a href="#" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg" data-page="seo">
+                <i data-lucide="search" class="w-5 h-5"></i>
+                <span class="font-medium">Local SEO (Keywords)</span>
+            </a>
+            <a href="#" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg" data-page="app">
+                <i data-lucide="smartphone" class="w-5 h-5"></i>
+                <span class="font-medium">App Monitoring</span>
+            </a>
+            <a href="#" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-accent-ai" data-page="ai">
+                <i data-lucide="sparkles" class="w-5 h-5"></i>
+                <span class="font-medium">AI Growth Engine</span>
+            </a>
+        </nav>
+
+        <div class="glass-card p-4 text-center">
+            <p class="text-sm text-secondary">A bespoke solution by</p>
+            <p class="font-bold text-lg text-primary">Empower Digital Solutions</p>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+        <!-- Header -->
+        <header class="bg-secondary border-b border-border-color p-4 flex justify-between items-center flex-shrink-0">
+            <h2 id="page-title" class="text-2xl font-semibold text-primary">Dashboard</h2>
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2">
+                    <label for="client-switcher" class="text-sm font-medium text-secondary">View As:</label>
+                    <select id="client-switcher" class="bg-primary border border-border-color text-primary text-sm rounded-lg focus:ring-accent-primary focus:border-accent-primary block w-full p-2">
+                        <option value="landscaper" selected>GreenLeaf Landscaping</option>
+                        <option value="wedding">Thistle & Rose Events</option>
+                        <option value="cafe">The Corner Drip Café</option>
+                    </select>
+                </div>
+                <button class="btn-secondary flex items-center gap-2 px-3 py-2 rounded-lg text-sm">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    Export Report
+                </button>
+            </div>
+        </header>
+
+        <!-- Content Area -->
+        <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-8" id="content-area">
+            <!-- Content will be injected by JavaScript -->
+        </div>
+    </main>
+
+    <!-- Modals -->
+    <div id="modal-container">
+        <!-- Modals will be injected by JavaScript -->
+    </div>
+
+
+    <script>
+        // --- DATA "BRAIN" ---
+        // This object holds all the unique data for each client profile.
+        // This simulates a database and allows the demo to be fully dynamic.
+        const clientData = {
+            'landscaper': {
+                theme: 'theme-landscaper',
+                name: 'GreenLeaf Landscaping',
+                dashboard: {
+                    healthScore: 82,
+                    healthIssues: 2,
+                    traffic: {
+                        users: 480,
+                        change: 12,
+                        chart: [120, 150, 110, 160, 190, 180, 200]
+                    },
+                    devices: [68, 32], // [Mobile, Desktop]
+                    sources: [
+                        { name: 'Google (Organic)', value: '62%' },
+                        { name: 'Direct', value: '22%' },
+                        { name: 'Facebook', value: '16%' }
+                    ]
+                },
+                health: {
+                    score: 82,
+                    issues: [
+                        { 
+                            id: 'health-1',
+                            title: 'Images are not in next-gen formats', 
+                            severity: 'Critical',
+                            fixTitle: 'Fix 1: Convert Images to WebP',
+                            fixSteps: [
+                                "Your JPG/PNG images are large and slow to load, especially on mobile.",
+                                "<strong>The Fix:</strong> This is a simple but powerful fix. 'Next-gen' formats like <strong>WebP</strong> are smaller and faster.",
+                                "<strong>Action:</strong>",
+                                "1. Download a free tool like <a href='https://squoosh.app/' target='_blank' class='text-accent underline'>Squoosh</a>.",
+                                "2. Drag your large homepage images into the tool.",
+                                "3. Select 'WebP' from the compression options on the right and save the new file.",
+                                "4. Re-upload these new, smaller WebP images to your website. This alone can improve your load speed by 30-50%."
+                            ]
+                        },
+                        { 
+                            id: 'health-2',
+                            title: 'Reduce unused JavaScript', 
+                            severity: 'High',
+                            fixTitle: 'Fix 2: Defer Unused JavaScript',
+                            fixSteps: [
+                                "Your site is loading JavaScript (like sliders, pop-ups, or plugins) that isn't needed immediately.",
+                                "<strong>The Fix:</strong> Tell your site to 'lazy load' these scripts, so they don't slow down the initial page load.",
+                                "<strong>Action:</strong>",
+                                "1. If you use WordPress, install a free caching plugin like 'WP Rocket' or 'LiteSpeed Cache'.",
+                                "2. Go to the plugin's settings and find the 'File Optimization' tab.",
+                                "3. Check the boxes for <strong>'Load JavaScript deferred'</strong> and/or </strong>'Delay JavaScript execution'</strong>.",
+                                "4. This will stop non-essential scripts from loading until a user scrolls, making your site feel much faster."
+                            ]
+                        }
+                    ]
+                },
+                traffic: {
+                    insight: "Your traffic is <strong>68% mobile</strong>, but your 'Site Health' report shows critical image issues that slow down mobile loading. <strong>Action:</strong> Fix the image formats to improve the mobile experience and reduce your bounce rate."
+                },
+                seo: {
+                    keywords: [
+                        { term: 'Landscaper in Falkirk', pos: 3, change: 2 },
+                        { term: 'Garden design Stirling', pos: 7, change: 0 },
+                        { term: 'Patio installers near me', pos: 12, change: -1 }
+                    ],
+                    aiPrompt: 'Act as an SEO expert for "GreenLeaf Landscaping". Write a 300-word, keyword-rich blog post targeting "Best Landscaper in Falkirk" to attract local clients.'
+                },
+                app: {
+                    alerts: [
+                        {
+                            id: 'app-1',
+                            title: 'RLS Bug in Customer Portal',
+                            severity: 'CRITICAL SECURITY RISK',
+                            fixTitle: 'FIX: Secure Your No-Code App (RLS Bug)',
+                            fixSteps: [
+                                "Your app's database (e.g., in Bubble, Supabase, or Replit) has a 'Row Level Security' (RLS) bug.",
+                                "<strong>The Problem:</strong> This means any logged-in user can potentially see <strong>other users'</stong> data (like invoices or messages) just by guessing the URL. This is a massive privacy breach.",
+                                "<strong>Action (The Non-Developer Fix):</strong>",
+                                "1. Go to your app's <strong>Database</strong> or <strong>Data</strong> tab.",
+                                "2. Find the 'Data Privacy' or 'Policies' section.",
+                                "3. Find the data type (e.g., 'Invoices' or 'Projects').",
+                                "4. Create a <strong>New Privacy Rule</strong>.",
+                                "5. Set the condition: `When Current User's [field] is this [data's field]` (e.g., `When Current User's 'Company' is this 'Invoice's' 'Company'`).",
+                                "6. Check all boxes <strong>EXCEPT</strong> 'Find this in searches' and 'View all fields'.",
+                                "7. This ensures users can *only* see data they created. <strong>This is the most important fix you can do.</strong>"
+                            ]
+                        }
+                    ]
+                },
+                ai: {
+                    blogTitle: "Finding the Best Landscaper in Falkirk: 3 Things to Look For",
+                    blogPost: "Finding the right landscaper in Falkirk can transform your garden... (This 300-word, SEO-rich blog post would be generated by the AI, targeting local homeowners and establishing GreenLeaf as a local authority.) *Dev Note: AI has not been added to this demo*",
+                    strategy: [
+                        "<strong>1. Fix Your Mobile Speed (Priority #1):</strong> Your analytics show 68% of users are on mobile, but your 'Site Health' report shows critical speed issues. This is why users are leaving. Fix the 'Image Formats' issue *this week*.",
+                        "<strong>2. Target 'Garden Design Stirling' Keyword:</strong> Your blog post generator can create an article for 'Top 5 Garden Design Trends in Stirling'. This will help you rank for your #2 keyword.",
+                        "<strong>3. Create a 'Patio Portfolio' Page:</strong> You are ranking poorly for 'patio installers'. Create a new page on your site dedicated *only* to patios. Use the AI to write 3-4 project descriptions for it."
+                    ]
+                }
+            },
+            'wedding': {
+                theme: 'theme-wedding',
+                name: 'Thistle & Rose Events',
+                dashboard: {
+                    healthScore: 65,
+                    healthIssues: 1,
+                    traffic: {
+                        users: 1200,
+                        change: 8,
+                        chart: [300, 250, 310, 360, 400, 380, 410]
+                    },
+                    devices: [85, 15], // [Mobile, Desktop]
+                    sources: [
+                        { name: 'Pinterest', value: '45%' },
+                        { name: 'Instagram', value: '30%' },
+                        { name: 'Google (Organic)', value: '25%' }
+                    ]
+                },
+                health: {
+                    score: 65,
+                    issues: [
+                        { 
+                            id: 'health-1',
+                            title: 'Hero Image is 4.5MB', 
+                            severity: 'Critical',
+                            fixTitle: 'Fix: Compress Your Hero Image',
+                            fixSteps: [
+                                "Your main homepage image is 4.5MB. This is *massive* and makes your site feel broken, especially for mobile users on Pinterest.",
+                                "<strong>The Fix:</strong> You must compress this image without losing visual quality.",
+                                "<strong>Action:</strong>",
+                                "1. Go to <a href='https://tinyjpg.com/' target='_blank' class='text-accent underline'>TinyJPG.com</a> (it also works for PNGs).",
+                                "2. Upload your 4.5MB hero image. It will compress it by 70-80%.",
+                                "3. Download the new, smaller file (it will likely be under 500KB).",
+                                "4. Re-upload this new image to your website's homepage. This is the single biggest win you can get for your site speed."
+                            ]
+                        }
+                    ]
+                },
+                traffic: {
+                    insight: "Your traffic is <strong>85% mobile</strong> and comes from visual platforms (Pinterest, Instagram). Your 'Site Health' report shows a critical 4.5MB image. <strong>Action:</strong> Fix this image immediately to stop losing valuable leads from social media."
+                },
+                seo: {
+                    keywords: [
+                        { term: 'Luxury wedding planner Scotland', pos: 5, change: 1 },
+                        { term: 'Thistle & Rose Events reviews', pos: 1, change: 0 },
+                        { term: 'Barn wedding venues Scotland', pos: 9, change: -2 }
+                    ],
+                    aiPrompt: 'Act as a luxury wedding planner. Write a 300-word, inspiring blog post about "Top 5 Barn Wedding Venues in Scotland" to attract high-end brides.'
+                },
+                app: {
+                    alerts: [
+                        {
+                            id: 'app-1',
+                            title: 'Booking Widget Failing on Safari',
+                            severity: 'HIGH PRIORITY',
+                            fixTitle: 'FIX: Booking Widget CSS Bug',
+                            fixSteps: [
+                                "Your embedded booking widget (e.g., Calendly, Acuity) is not displaying correctly on iPhones or Safari browsers.",
+                                "<strong>The Problem:<strong> This is a common CSS 'z-index' bug, where another element (like your nav bar) is invisibly floating *over* the widget, making it unclickable.",
+                                "<strong>Action (The Non-Developer Fix):</strong>",
+                                "1. Go to your website editor (e.g., Squarespace, Showit).",
+                                "2. Find the 'Custom CSS' panel.",
+                                "3. Copy and paste this code at the very bottom:",
+                                "   `.your-widget-class-name { z-index: 9999 !important; }`",
+                                "4. (You may need to use your browser's 'Inspect' tool to find the widget's class name, or just email your web designer to do it). This tells the browser to *always* put your widget on top."
+                            ]
+                        }
+                    ]
+                },
+                ai: {
+                    blogTitle: "5 Breathtaking Barn Venues for Your Dream Scottish Wedding",
+                    blogPost: "Planning a rustic-yet-elegant wedding in Scotland? Barn venues offer a magical blend of countryside charm... (This 300-word, inspiring blog post would be generated by the AI, targeting your ideal client.) *Dev Note: AI has not been added to this demo*",
+                    strategy: [
+                        "<strong>1. Fix Your Hero Image (NOW):</strong> 85% of your clients come from Pinterest/Instagram on mobile. They will *not* wait for a 4.5MB image to load. Use TinyJPG.com to fix this today. This is losing you money.",
+                        "<strong>2. Double Down on Pinterest:</strong> Create 5-10 new pins linking to your 'Barn Wedding Venues' blog post (which the AI can write). This is your #1 traffic source.",
+                        "<strong>3. Fix Your Booking Widget:</strong> The Safari bug on your app page is stopping clients from booking. This is a critical failure. Send the code from your 'App Monitoring' fix to your developer."
+                    ]
+                }
+            },
+            'cafe': {
+                theme: 'theme-cafe',
+                name: 'The Corner Drip Café',
+                dashboard: {
+                    healthScore: 92,
+                    healthIssues: 1,
+                    traffic: {
+                        users: 2100,
+                        change: 5,
+                        chart: [600, 550, 610, 660, 700, 680, 710]
+                    },
+                    devices: [78, 22], // [Mobile, Desktop]
+                    sources: [
+                        { name: 'Google Maps', value: '55%' },
+                        { name: 'Google (Organic)', value: '30%' },
+                        { name: 'Instagram', value: '15%' }
+                    ]
+                },
+                health: {
+                    score: 92,
+                    issues: [
+                        { 
+                            id: 'health-1',
+                            title: 'No "alt text" on menu images', 
+                            severity: 'Medium',
+                            fixTitle: 'Fix: Add "Alt Text" for SEO & Accessibility',
+                            fixSteps: [
+                                "Your menu page has images of your food, but no 'alt text'.",
+                                "<strong>The Problem</strong> 'Alt text' is the text description Google reads to understand what an image is. It's also what screen readers use for visually impaired visitors. Without it, you're hurting your local SEO and accessibility.",
+                                "<strong>Action (The Non-Developer Fix):</strong>",
+                                "1. Go to your website's media library or page editor.",
+                                "2. Click on each menu image (e.g., `croissant.jpg`).",
+                                "3. Find the field labelled <strong>'Alt Text'</strong> or 'Alternative Text'.",
+                                "4. Write a simple, descriptive sentence. <strong>Good:</strong> 'A freshly baked croissant on a plate.' <strong>Bad:</strong> 'img_1234.jpg'",
+                                "5. This helps Google rank your images in searches like 'best croissant near me'."
+                            ]
+                        }
+                    ]
+                },
+                traffic: {
+                    insight: "Your traffic is <strong>55% from Google Maps</strong>, and 78% is on mobile. This means people are finding you *while walking around*. <strong>Action:</strong> Your priority is to win the click from Google Maps. Use the AI to generate responses to all your Google Reviews."
+                },
+                seo: {
+                    keywords: [
+                        { term: 'Best coffee near me', pos: 2, change: 0 },
+                        { term: 'Café in Falkirk town centre', pos: 4, change: 1 },
+                        { term: 'Dog friendly café Falkirk', pos: 6, change: -1 }
+                    ],
+                    aiPrompt: 'Act as the friendly owner of "The Corner Drip Café". Write a 100-word, keyword-rich response to a 5-star Google Review that mentions your "dog friendly" policy.'
+                },
+                app: {
+                    alerts: [
+                        {
+                            id: 'app-1',
+                            title: 'Google Reviews Need Responses',
+                            severity: 'ACTION REQUIRED',
+                            fixTitle: 'FIX: Respond to Google Reviews',
+                            fixSteps: [
+                                "Your app has detected 4 new Google Reviews that have not been answered.",
+                                "<strong>The Problem:</strong> Responding to reviews (both good and bad) is the #1 factor for improving your Google Maps ranking. It shows Google and new customers that you are active and engaged.",
+                                "<strong>Action (The Non-Developer Fix):</strong>",
+                                "1. Go to your <strong>'AI Growth Engine'</strong> page.",
+                                "2. Use the 'AI Google Review Responder' tool.",
+                                "3. It will generate friendly, professional responses for you.",
+                                "4. Copy and paste these responses directly into your 'Google Business Profile'. Aim to do this once per week."
+                            ]
+                        }
+                    ]
+                },
+                ai: {
+                    blogTitle: "AI Google Review Responder",
+                    blogPost: "Hi [Customer Name]! Thanks so much for the lovely 5-star review. We're so glad you enjoyed our coffee... (This 100-word, keyword-rich response would be generated by the AI for you to copy-paste directly into your Google Business Profile.) *Dev Note: AI has not been added to this demo*",
+                    strategy: [
+                        "<strong>1. Double Down on Google Maps (Priority #1):</strong> Over half your customers find you on Google Maps. Your #1 marketing job is to *own* that platform. Use the AI to respond to *all* new Google Reviews this week.",
+                        "<strong>2. Fix Image Alt Text:</strong> This is an easy SEO win. Follow the 'Site Health' guide to add alt text to your menu images. This will help you rank for 'best croissant in Falkirk', etc.",
+                        "<strong>3. Target 'Dog Friendly':</strong> You are ranking #6 for 'dog friendly café'. Use the AI to write a blog post titled 'Our Top 5 Favourite Pups of the Month' and post it on Instagram and your site."
+                    ]
+                }
+            }
+        };
+
+        // --- CHART VARIABLES ---
+        let trafficChart = null;
+        let deviceChart = null;
+
+        // --- PAGE TEMPLATES ---
+        // These functions build the HTML for each "page"
+        
+        const templates = {
+            dashboard: (data) => `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Left Column -->
+                    <div class="md:col-span-2 space-y-6">
+                        <!-- Health & Traffic -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div class="glass-card p-6">
+                                <div class="flex justify-between items-center mb-4">
+                                    <h3 class="text-xl font-semibold text-primary">Site Health</h3>
+                                    <a href="#" class="nav-link text-sm text-accent font-medium" data-page="health">View Details</a>
+                                </div>
+                                <div class="text-center">
+                                    <div class="inline-block relative">
+                                        <span class="text-6xl font-bold ${data.dashboard.healthScore < 70 ? 'text-accent-alert' : (data.dashboard.healthScore < 90 ? 'text-yellow-400' : 'text-accent-secondary')}">${data.dashboard.healthScore}</span>
+                                    </div>
+                                    <p class="text-lg font-medium text-accent-alert mt-2">${data.dashboard.healthIssues} Critical Issue${data.dashboard.healthIssues === 1 ? '' : 's'} Found</p>
+                                    <button class="btn-primary w-full mt-4 py-2 rounded-lg font-semibold" onclick="openModal('health-modal')">View & Fix Issues</button>
+                                </div>
+                            </div>
+                            <div class="glass-card p-6">
+                                <div class="flex justify-between items-center mb-4">
+                                    <h3 class="text-xl font-semibold text-primary">Live Traffic</h3>
+                                    <a href="#" class="nav-link text-sm text-accent font-medium" data-page="traffic">View Details</a>
+                                </div>
+                                <div class="flex items-baseline gap-2">
+                                    <span class="text-4xl font-bold">${data.dashboard.traffic.users.toLocaleString('en-GB')}</span>
+                                    <span class="text-lg font-medium ${data.dashboard.traffic.change >= 0 ? 'text-accent-secondary' : 'text-accent-alert'}">
+                                        ${data.dashboard.traffic.change >= 0 ? '▲' : '▼'} ${data.dashboard.traffic.change}%
+                                    </span>
+                                </div>
+                                <p class="text-sm text-secondary mb-4">vs. last 7 days</p>
+                                <div class="chart-container">
+                                    <canvas id="dashboardTrafficChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Phantom Cards -->
+                        <div class="glass-card p-6">
+                            <h3 class="text-xl font-semibold text-primary mb-4">Connect Your Other Tools</h3>
+                            <p class="text-sm text-secondary mb-6">Your Command Centre can be expanded to pull in data from all your business-critical apps.</p>
+                            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                <div class="phantom-card p-4 rounded-lg flex flex-col items-center justify-center text-center space-y-2">
+                                    <i data-lucide="users" class="w-10 h-10 text-secondary"></i>
+                                    <p class="font-semibold text-secondary">Connect CRM</p>
+                                    <span class="text-xs font-medium text-primary bg-gray-700 px-2 py-0.5 rounded-full">Coming Soon</span>
+                                </div>
+                                <div class="phantom-card p-4 rounded-lg flex flex-col items-center justify-center text-center space-y-2">
+                                    <i data-lucide="mail" class="w-10 h-10 text-secondary"></i>
+                                    <p class="font-semibold text-secondary">Connect Mailchimp</p>
+                                    <span class="text-xs font-medium text-primary bg-gray-700 px-2 py-0.5 rounded-full">Coming Soon</span>
+                                </div>
+                                <div class="phantom-card p-4 rounded-lg flex flex-col items-center justify-center text-center space-y-2">
+                                    <i data-lucide="calendar" class="w-10 h-10 text-secondary"></i>
+                                    <p class="font-semibold text-secondary">Connect Booking</p>
+                                    <span class="text-xs font-medium text-primary bg-gray-700 px-2 py-0.5 rounded-full">Coming Soon</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column -->
+                    <div class="md:col-span-1 space-y-6">
+                        <div class="glass-card p-6">
+                            <h3 class="text-xl font-semibold text-primary mb-4">Top Devices</h3>
+                            <canvas id="dashboardDeviceChart"></canvas>
+                        </div>
+                        <div class="glass-card p-6">
+                            <h3 class="text-xl font-semibold text-primary mb-4">Top Traffic Sources</h3>
+                            <ul class="space-y-3">
+                                ${data.dashboard.sources.map(source => `
+                                    <li class="flex justify-between items-center">
+                                        <span class="text-sm font-medium text-secondary">${source.name}</span>
+                                        <span class="text-sm font-semibold text-primary">${source.value}</span>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `,
+            health: (data) => `
+                <h3 class="text-lg font-semibold text-secondary uppercase tracking-wider mb-4">Site Health Report</h3>
+                <div class="glass-card p-6 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                    <div class="md:col-span-1 text-center">
+                        <div class="inline-block relative">
+                            <span class="text-8xl font-bold ${data.health.score < 70 ? 'text-accent-alert' : (data.health.score < 90 ? 'text-yellow-400' : 'text-accent-secondary')}">${data.health.score}</span>
+                           
+                        </div>
+                        <p class="text-xl font-medium text-secondary mt-2">Overall Site Score</p>
+                    </div>
+                    <div class="md:col-span-2">
+                        <h4 class="text-2xl font-semibold text-primary mb-4">Actionable Insights</h4>
+                        <p class="text-lg text-secondary mb-6">Your score is based on automated tests. Fixing these issues will dramatically improve your site speed, user experience, and Google ranking.</p>
+                        <button class="btn-primary w-full md:w-auto px-6 py-3 rounded-lg font-semibold" onclick="openModal('health-modal')">
+                            View & Fix ${data.health.issues.length} Critical Issue${data.health.issues.length === 1 ? '' : 's'}
+                        </button>
+                    </div>
+                </div>
+                
+                <h3 class="text-lg font-semibold text-secondary uppercase tracking-wider mb-4 mt-8">Full Issue List</h3>
+                <div class="glass-card divide-y divide-border-color overflow-hidden">
+                    ${data.health.issues.map(issue => `
+                        <div class="p-4 flex justify-between items-center">
+                            <div>
+                                <p class="text-lg font-semibold text-primary">${issue.title}</p>
+                                <span class="px-2 py-0.5 rounded-full text-xs font-medium ${issue.severity === 'Critical' ? 'bg-red-500/20 text-red-400' : 'bg-yellow-500/20 text-yellow-400'}">
+                                    ${issue.severity}
+                                </span>
+                            </div>
+                            <button class="btn-secondary px-4 py-2 rounded-lg text-sm font-medium" onclick="openModal('${issue.id}-modal')">View Fix</button>
+                        </div>
+                    `).join('')}
+                </div>
+            `,
+            traffic: (data) => `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="md:col-span-2 glass-card p-6">
+                        <h3 class="text-xl font-semibold text-primary mb-4">Traffic (Last 7 Days)</h3>
+                        <div class="chart-container" style="height: 300px;">
+                            <canvas id="trafficPageChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="md:col-span-1 space-y-6">
+                        <div class="glass-card p-6">
+                            <h3 class="text-xl font-semibold text-primary mb-4">Top Devices</h3>
+                            <canvas id="trafficPageDeviceChart"></canvas>
+                        </div>
+                        <div class="glass-card p-6">
+                            <h3 class="text-xl font-semibold text-primary mb-4">Top Sources</h3>
+                            <ul class="space-y-3">
+                                ${data.dashboard.sources.map(source => `
+                                    <li class="flex justify-between items-center">
+                                        <span class="text-sm font-medium text-secondary">${source.name}</span>
+                                        <span class="text-sm font-semibold text-primary">${source.value}</span>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass-card p-6 mt-6 border-l-4 border-accent-secondary">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="lightbulb" class="w-6 h-6 text-accent-secondary"></i>
+                        <h3 class="text-xl font-semibold text-primary">Actionable Insight</h3>
+                    </div>
+                    <p class="text-lg text-secondary mt-4 pl-9">${data.traffic.insight}</p>
+                </div>
+            `,
+            seo: (data) => `
+                <h3 class="text-lg font-semibold text-secondary uppercase tracking-wider mb-4">Local SEO Keyword Rankings</h3>
+                <div class="glass-card divide-y divide-border-color overflow-hidden">
+                    <div class="p-4 bg-secondary/30 flex items-center text-sm font-medium text-secondary">
+                        <div class="flex-1">Keyword / Search Term</div>
+                        <div class="w-24 text-center">Position</div>
+                        <div class="w-24 text-center">Change (7d)</div>
+                    </div>
+                    ${data.seo.keywords.map(kw => `
+                        <div class="p-4 flex items-center">
+                            <div class="flex-1 text-lg font-semibold text-primary">${kw.term}</div>
+                            <div class="w-24 text-center text-2xl font-bold text-primary">${kw.pos}</div>
+                            <div class="w-24 text-center text-lg font-medium ${kw.change > 0 ? 'text-accent-secondary' : (kw.change < 0 ? 'text-accent-alert' : 'text-secondary')}">
+                                ${kw.change > 0 ? `▲ ${kw.change}` : (kw.change < 0 ? `▼ ${Math.abs(kw.change)}` : '—')}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+                
+                <div class="glass-card p-6 mt-6 border-l-4 border-accent-ai">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="sparkles" class="w-6 h-6 text-accent-ai"></i>
+                        <h3 class="text-xl font-semibold text-primary">AI Content Generation</h3>
+                    </div>
+                    <p class="text-lg text-secondary mt-4 pl-9 mb-6">Use your top-performing keywords to generate SEO-rich blog content and attract more organic traffic.</p>
+                    <a href="#" class="nav-link text-lg font-semibold text-accent-ai pl-9" data-page="ai">
+                        Go to AI Growth Engine →
+                    </a>
+                </div>
+            `,
+            app: (data) => `
+                <h3 class="text-lg font-semibold text-secondary uppercase tracking-wider mb-4">App Monitoring</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div class="glass-card p-6 text-center">
+                        <h4 class="text-sm font-medium text-secondary mb-1">Active Users (24h)</h4>
+                        <p class="text-4xl font-bold text-primary">1,204</p>
+                    </div>
+                    <div class="glass-card p-6 text-center">
+                        <h4 class="text-sm font-medium text-secondary mb-1">Crashes (24h)</h4>
+                        <p class="text-4xl font-bold text-accent-secondary">0</p>
+                    </div>
+                    <div class="glass-card p-6 text-center">
+                        <h4 class="text-sm font-medium text-secondary mb-1">Avg. Load Time</h4>
+                        <p class="text-4xl font-bold text-primary">1.2s</p>
+                    </div>
+                </div>
+
+                <h3 class="text-lg font-semibold text-secondary uppercase tracking-wider mb-4">Actionable Alerts</h3>
+                <div class="glass-card divide-y divide-border-color overflow-hidden">
+                    ${data.app.alerts.length > 0 ? data.app.alerts.map(alert => `
+                        <div class="p-6 flex flex-col md:flex-row justify-between md:items-center">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="alert-triangle" class="w-6 h-6 text-accent-alert"></i>
+                                    <p class="text-xl font-semibold text-accent-alert">${alert.title}</p>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full text-sm font-medium ${alert.severity.includes('CRITICAL') ? 'bg-red-500/20 text-red-400' : 'bg-yellow-500/20 text-yellow-400'} ml-8">
+                                    ${alert.severity}
+                                </span>
+                                <p class="text-secondary ml-8 mt-2">A high-priority issue affecting user experience or security has been detected.</p>
+                            </div>
+                            <button class="btn-primary px-6 py-3 rounded-lg font-semibold mt-4 md:mt-0" onclick="openModal('${alert.id}-modal')">View Fix</button>
+                        </div>
+                    `).join('') : `
+                        <div class="p-6 text-center">
+                            <i data-lucide="check-circle" class="w-12 h-12 text-accent-secondary mx-auto mb-4"></i>
+                            <p class="text-xl font-semibold text-primary">All Systems Nominal</p>
+                            <p class="text-secondary">No actionable alerts found. Your app is healthy.</p>
+                        </div>
+                    `}
+                </div>
+            `,
+            ai: (data) => `
+                <h3 class="text-lg font-semibold text-secondary uppercase tracking-wider mb-4">AI Growth Engine</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- AI Blog Post Generator -->
+                    <div class="glass-card p-6">
+                        <div class="flex items-center gap-3 mb-4">
+                            <i data-lucide="file-text" class="w-6 h-6 text-accent-ai"></i>
+                            <h3 class="text-xl font-semibold text-primary">AI Blog Post Generator</h3>
+                        </div>
+                        <p class="text-secondary mb-4">Generate SEO-optimised content based on your top-performing keywords to attract new customers.</p>
+                        <div class="space-y-3 mb-6">
+                            <label class="text-sm font-medium text-secondary">Target Keyword</label>
+                            <div class="bg-primary border border-border-color rounded-lg px-4 py-3 text-primary text-lg font-mono">
+                                ${data.seo.keywords[0].term}
+                            </div>
+                        </div>
+                        <button class="btn-ai w-full py-3 rounded-lg font-semibold" onclick="openAiModal('ai-blog')">
+                            Generate Blog Post
+                        </button>
+                    </div>
+
+                    <!-- AI Strategy Generator -->
+                    <div class="glass-card p-6">
+                        <div class="flex items-center gap-3 mb-4">
+                            <i data-lucide="lightbulb" class="w-6 h-6 text-accent-ai"></i>
+                            <h3 class="text-xl font-semibold text-primary">AI Strategy Advisor</h3>
+                        </div>
+                        <p class="text-secondary mb-4">Get a plain-English, step-by-step action plan based on all your site data to improve traffic and conversions.</p>
+                        <div class="space-y-3 mb-6">
+                            <label class="text-sm font-medium text-secondary">Data Points to Analyse</label>
+                            <div class="bg-primary border border-border-color rounded-lg px-4 py-3 text-primary text-sm font-mono">
+                                Site Health: ${data.health.score}<br>
+                                Traffic: ${data.dashboard.traffic.users} ( ${data.dashboard.devices[0]}% Mobile)<br>
+                                Top Keyword: "${data.seo.keywords[0].term}"
+                            </div>
+                        </div>
+                        <button class="btn-ai w-full py-3 rounded-lg font-semibold" onclick="openAiModal('ai-strategy')">
+                            Get AI Strategy
+                        </button>
+                    </div>
+                </div>
+            `,
+        };
+
+        const modals = {
+            'health-modal': (data) => `
+                <div class="glass-card w-full max-w-2xl mx-auto p-6 md:p-8">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-2xl font-semibold text-primary">Critical Site Health Issues</h3>
+                        <button onclick="closeModal('health-modal')" class="text-secondary hover:text-primary">&times;</button>
+                    </div>
+                    <div class="space-y-6">
+                        ${data.health.issues.map(issue => `
+                            <div class="border border-border-color p-4 rounded-lg">
+                                <h4 class="text-lg font-semibold text-accent-alert mb-2">${issue.title}</h4>
+                                <div class="text-secondary space-y-2 prose prose-invert prose-sm max-w-none">
+                                    ${issue.fixSteps.map(step => `<p>${step.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</p>`).join('')}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `,
+            ...Object.values(clientData).reduce((acc, client) => {
+                client.health.issues.forEach(issue => {
+                    acc[`${issue.id}-modal`] = (data) => `
+                        <div class="glass-card w-full max-w-2xl mx-auto p-6 md:p-8">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-2xl font-semibold text-primary">${issue.fixTitle}</h3>
+                                <button onclick="closeModal('${issue.id}-modal')" class="text-secondary hover:text-primary">&times;</button>
+                            </div>
+                            <div class="text-secondary space-y-4 prose prose-invert max-w-none">
+                                ${issue.fixSteps.map(step => `<p>${step.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</p>`).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+                client.app.alerts.forEach(alert => {
+                    acc[`${alert.id}-modal`] = (data) => `
+                        <div class="glass-card w-full max-w-2xl mx-auto p-6 md:p-8">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-2xl font-semibold text-primary">${alert.fixTitle}</h3>
+                                <button onclick="closeModal('${alert.id}-modal')" class="text-secondary hover:text-primary">&times;</button>
+                            </div>
+                            <div class="text-secondary space-y-4 prose prose-invert max-w-none">
+                                ${alert.fixSteps.map(step => `<p>${step.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</p>`).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+                return acc;
+            }, {}),
+            'ai-blog-modal': (data) => `
+                <div class="glass-card w-full max-w-2xl mx-auto p-6 md:p-8">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-2xl font-semibold text-primary">AI Blog Post Generator</h3>
+                        <button onclick="closeModal('ai-blog-modal')" class="text-secondary hover:text-primary">&times;</button>
+                    </div>
+                    <div id="ai-blog-content">
+                        <div class="text-center p-8">
+                            <i data-lucide="loader-2" class="w-12 h-12 text-accent-ai animate-spin mx-auto"></i>
+                            <p class="text-lg text-secondary mt-4">Generating your blog post...</p>
+                            <div class="text-sm text-secondary/70 p-4 bg-primary rounded-lg mt-4 font-mono text-left">
+                                <p class="font-semibold">Prompt:</p>
+                                <p>${data.seo.aiPrompt}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            'ai-strategy-modal': (data) => `
+                <div class="glass-card w-full max-w-2xl mx-auto p-6 md:p-8">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-2xl font-semibold text-primary">AI Strategy Advisor</h3>
+                        <button onclick="closeModal('ai-strategy-modal')" class="text-secondary hover:text-primary">&times;</button>
+                    </div>
+                    <div id="ai-strategy-content">
+                        <div class="text-center p-8">
+                            <i data-lucide="loader-2" class="w-12 h-12 text-accent-ai animate-spin mx-auto"></i>
+                            <p class="text-lg text-secondary mt-4">Analysing your data...</p>
+                        </div>
+                    </div>
+                </div>
+            `
+        };
+
+        const aiContent = {
+            'ai-blog': (data) => `
+                <h4 class="text-xl font-semibold text-primary mb-4">${data.ai.blogTitle}</h4>
+                <div class="text-secondary space-y-4 prose prose-invert max-w-none">
+                    <p>${data.ai.blogPost.split('...')[0]}...</p>
+                    <p>${data.ai.blogPost.split('...')[1]}</p>
+                </div>
+            `,
+            'ai-strategy': (data) => `
+                <h4 class="text-xl font-semibold text-primary mb-4">Your 3-Step Action Plan</h4>
+                <ol class="text-secondary space-y-4 prose prose-invert max-w-none list-decimal list-inside">
+                    ${data.ai.strategy.map(step => `<li>${step.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</li>`).join('')}
+                </ol>
+            `
+        };
+
+
+        // --- CORE APP LOGIC ---
+
+        const contentArea = document.getElementById('content-area');
+        const modalContainer = document.getElementById('modal-container');
+        const pageTitle = document.getElementById('page-title');
+        const clientSwitcher = document.getElementById('client-switcher');
+        let currentClient = 'landscaper';
+
+        function renderPage(page, clientKey) {
+            const data = clientData[clientKey];
+            if (!data) return;
+
+            // Render page content
+            contentArea.innerHTML = templates[page](data);
+
+            // Set page title
+            const pageName = page.charAt(0).toUpperCase() + page.slice(1);
+            pageTitle.textContent = pageName === 'Ai' ? 'AI Growth Engine' : (pageName === 'Seo' ? 'Local SEO' : pageName);
+            
+            // Activate nav link
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.toggle('active', link.dataset.page === page);
+            });
+
+            // Post-render actions (like charts)
+            if (page === 'dashboard') {
+                renderDashboardCharts(data);
+            }
+            if (page === 'traffic') {
+                renderTrafficPageCharts(data);
+            }
+
+            // Render all modals for this client
+            renderModals(data);
+            
+            lucide.createIcons();
+        }
+
+        function renderModals(data) {
+            modalContainer.innerHTML = ''; // Clear old modals
+            
+            // Health Modals
+            modalContainer.innerHTML += `
+                <div id="health-modal" class="modal-overlay hidden fixed inset-0 z-40 p-4 flex items-center justify-center" onclick="closeModal('health-modal')">
+                    ${modals['health-modal'](data)}
+                </div>`;
+                
+            data.health.issues.forEach(issue => {
+                const modalId = `${issue.id}-modal`;
+                modalContainer.innerHTML += `
+                    <div id="${modalId}" class="modal-overlay hidden fixed inset-0 z-40 p-4 flex items-center justify-center" onclick="closeModal('${modalId}')">
+                        ${modals[modalId](data)}
+                    </div>`;
+            });
+
+            // App Modals
+            data.app.alerts.forEach(alert => {
+                const modalId = `${alert.id}-modal`;
+                modalContainer.innerHTML += `
+                    <div id="${modalId}" class="modal-overlay hidden fixed inset-0 z-40 p-4 flex items-center justify-center" onclick="closeModal('${modalId}')">
+                        ${modals[modalId](data)}
+                    </div>`;
+            });
+            
+            // AI Modals
+            modalContainer.innerHTML += `
+                <div id="ai-blog-modal" class="modal-overlay hidden fixed inset-0 z-40 p-4 flex items-center justify-center" onclick="closeModal('ai-blog-modal')">
+                    ${modals['ai-blog-modal'](data)}
+                </div>`;
+            modalContainer.innerHTML += `
+                <div id="ai-strategy-modal" class="modal-overlay hidden fixed inset-0 z-40 p-4 flex items-center justify-center" onclick="closeModal('ai-strategy-modal')">
+                    ${modals['ai-strategy-modal'](data)}
+                </div>`;
+        }
+        
+        function openModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.firstElementChild.addEventListener('click', (e) => e.stopPropagation());
+            }
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.add('hidden');
+            }
+        }
+        
+        function openAiModal(type) {
+            const modalId = `${type}-modal`;
+            const contentId = `${type}-content`;
+            const data = clientData[currentClient];
+
+            // Reset modal to "loading" state
+            if (type === 'ai-blog') {
+                document.getElementById(contentId).innerHTML = modals['ai-blog-modal'](data).match(/<div id="ai-blog-content">([\s\S]*)<\/div>/)[1];
+            } else {
+                document.getElementById(contentId).innerHTML = modals['ai-strategy-modal'](data).match(/<div id="ai-strategy-content">([\s\S]*)<\/div>/)[1];
+            }
+
+            openModal(modalId);
+            lucide.createIcons();
+            
+            // Simulate AI generation
+            setTimeout(() => {
+                const contentEl = document.getElementById(contentId);
+                if(contentEl) {
+                    contentEl.innerHTML = aiContent[type](data);
+                }
+            }, 2500);
+        }
+
+        function changeClient(clientKey) {
+            currentClient = clientKey;
+            const data = clientData[clientKey];
+            
+            // Update theme
+            document.body.className = `flex h-screen overflow-hidden ${data.theme}`;
+            
+            // Re-render current page
+            const activePage = document.querySelector('.nav-link.active').dataset.page;
+            renderPage(activePage, clientKey);
+        }
+        
+        // --- CHART RENDERING ---
+        
+        function renderDashboardCharts(data) {
+            // Traffic Chart
+            const trafficCtx = document.getElementById('dashboardTrafficChart')?.getContext('2d');
+            if (trafficCtx) {
+                if (trafficChart) trafficChart.destroy();
+                trafficChart = new Chart(trafficCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                        datasets: [{
+                            label: 'Users',
+                            data: data.dashboard.traffic.chart,
+                            borderColor: getComputedStyle(document.documentElement).getPropertyValue('--accent-primary'),
+                            borderWidth: 3,
+                            pointRadius: 0,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { display: false },
+                            y: { display: false }
+                        }
+                    }
+                });
+            }
+
+            // Device Chart
+            const deviceCtx = document.getElementById('dashboardDeviceChart')?.getContext('2d');
+            if (deviceCtx) {
+                if (deviceChart) deviceChart.destroy();
+                deviceChart = new Chart(deviceCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Mobile', 'Desktop'],
+                        datasets: [{
+                            data: data.dashboard.devices,
+                            backgroundColor: [
+                                getComputedStyle(document.documentElement).getPropertyValue('--accent-primary'),
+                                getComputedStyle(document.documentElement).getPropertyValue('--bg-glass')
+                            ],
+                            borderColor: getComputedStyle(document.documentElement).getPropertyValue('--bg-secondary'),
+                            borderWidth: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        cutout: '70%',
+                        plugins: {
+                            legend: { 
+                                position: 'bottom',
+                                labels: { 
+                                    color: getComputedStyle(document.documentElement).getPropertyValue('--text-secondary'),
+                                    boxWidth: 12,
+                                    padding: 20
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+        
+        function renderTrafficPageCharts(data) {
+             // Traffic Chart
+            const trafficCtx = document.getElementById('trafficPageChart')?.getContext('2d');
+            if(trafficCtx) {
+                if (trafficChart) trafficChart.destroy();
+                trafficChart = new Chart(trafficCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                        datasets: [{
+                            label: 'Users',
+                            data: data.dashboard.traffic.chart,
+                            backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--accent-primary'),
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { 
+                                grid: { display: false },
+                                ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--text-secondary') }
+                            },
+                            y: { 
+                                grid: { color: getComputedStyle(document.documentElement).getPropertyValue('--border-color') },
+                                ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--text-secondary') }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Device Chart
+            const deviceCtx = document.getElementById('trafficPageDeviceChart')?.getContext('2d');
+            if(deviceCtx) {
+                if (deviceChart) deviceChart.destroy();
+                deviceChart = new Chart(deviceCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Mobile', 'Desktop'],
+                        datasets: [{
+                            data: data.dashboard.devices,
+                            backgroundColor: [
+                                getComputedStyle(document.documentElement).getPropertyValue('--accent-primary'),
+                                getComputedStyle(document.documentElement).getPropertyValue('--bg-glass')
+                            ],
+                            borderColor: getComputedStyle(document.documentElement).getPropertyValue('--bg-secondary'),
+                            borderWidth: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        cutout: '70%',
+                        plugins: {
+                            legend: { 
+                                display: false,
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.parsed !== null) {
+                                            label += context.parsed + '%';
+                                        }
+                                        return label;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // --- EVENT LISTENERS ---
+
+        // Sidebar Navigation
+        document.querySelector('.sidebar').addEventListener('click', (e) => {
+            const link = e.target.closest('.nav-link');
+            if (link) {
+                e.preventDefault();
+                const page = link.dataset.page;
+                renderPage(page, currentClient);
+            }
+        });
+        
+        // Client Switcher
+        clientSwitcher.addEventListener('change', (e) => {
+            changeClient(e.target.value);
+        });
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load Inter font
+            const fontLink = document.createElement('link');
+            fontLink.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap';
+            fontLink.rel = 'stylesheet';
+            document.head.appendChild(fontLink);
+
+            renderPage('dashboard', currentClient);
+            lucide.createIcons();
+        });
+
+    </script>
+</body>
+</html>
+
